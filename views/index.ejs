@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> | Cognifyz</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">PARTICLX</span>
+        <span class="logo-sub">by Cognifyz</span>
+      </div>
+      <nav class="header-nav">
+        <span class="nav-badge" id="statusBadge">● CONNECTING…</span>
+        <span class="nav-badge" id="userBadge" style="margin-left:8px;">● GUEST</span>
+        <button class="btn-ghost" data-route="#controls" onclick="togglePanel('controlPanel')">CONTROLS</button>
+        <button class="btn-ghost" data-route="#presets"  onclick="togglePanel('presetPanel')">PRESETS</button>
+        <button class="btn-ghost" data-route="#stats"    onclick="togglePanel('statsDrawer')">STATS</button>
+        <button class="btn-ghost" id="authLoginBtn"      onclick="togglePanel('authPanel')">🔑 LOGIN</button>
+        <button class="btn-primary-sm" onclick="toggleCamera()">📷 CAMERA</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CANVAS -->
+  <main class="canvas-wrapper">
+    <canvas id="particleCanvas"></canvas>
+
+    <div class="gesture-overlay" id="gestureOverlay">
+      <div class="gesture-ring" id="gestureRing"></div>
+      <p class="gesture-label" id="gestureLabel">AWAITING GESTURE</p>
+    </div>
+
+    <!-- HUD top-left -->
+    <div class="hud hud-tl">
+      <div class="hud-row"><span class="hud-key">PARTICLES</span><span class="hud-val" id="hudCount">0</span></div>
+      <div class="hud-row"><span class="hud-key">FPS</span><span class="hud-val" id="hudFps">—</span></div>
+      <div class="hud-row"><span class="hud-key">MODE</span><span class="hud-val" id="hudMode">IDLE</span></div>
+      <div class="hud-row"><span class="hud-key">TEMPLATE</span><span class="hud-val" id="hudTemplate">SPHERE</span></div>
+    </div>
+
+    <!-- Template switcher -->
+    <div class="template-switcher" id="templateSwitcher">
+      <button class="tmpl-btn active" data-template="sphere" onclick="switchTemplate('sphere')">🌐 SPHERE</button>
+      <button class="tmpl-btn" data-template="saturn"        onclick="switchTemplate('saturn')">🪐 SATURN</button>
+      <button class="tmpl-btn" data-template="web"           onclick="switchTemplate('web')">🕸 WEB</button>
+      <button class="tmpl-btn" data-template="people"        onclick="switchTemplate('people')">👥 PEOPLE</button>
+      <button class="tmpl-btn" data-template="dna"           onclick="switchTemplate('dna')">🧬 DNA</button>
+      <button class="tmpl-btn" data-template="galaxy"        onclick="switchTemplate('galaxy')">🌌 GALAXY</button>
+    </div>
+  </main>
+
+  <!-- CONTROL PANEL -->
+  <aside class="side-panel" id="controlPanel">
+    <div class="panel-header">
+      <h2>CONTROLS</h2>
+      <button class="close-btn" onclick="togglePanel('controlPanel')">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="ctrl-group">
+        <label class="ctrl-label">PARTICLE COUNT <span id="countDisplay">5000</span></label>
+        <input type="range" class="ctrl-slider" id="particleCount" min="100" max="30000" value="5000" step="100" oninput="updateParticleCount(this.value)"/>
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">SPEED <span id="speedDisplay">1.0×</span></label>
+        <input type="range" class="ctrl-slider" id="particleSpeed" min="0.1" max="5" value="1" step="0.1" oninput="updateSpeed(this.value)"/>
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">PARTICLE SIZE <span id="sizeDisplay">2px</span></label>
+        <input type="range" class="ctrl-slider" id="particleSize" min="0.5" max="10" value="2" step="0.5" oninput="updateSize(this.value)"/>
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">COLOR MODE</label>
+        <div class="btn-group-custom">
+          <button class="mode-btn active" onclick="setColorMode('rainbow')">RAINBOW</button>
+          <button class="mode-btn" onclick="setColorMode('mono')">MONO</button>
+          <button class="mode-btn" onclick="setColorMode('fire')">FIRE</button>
+          <button class="mode-btn" onclick="setColorMode('ice')">ICE</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">CUSTOM COLOR</label>
+        <input type="color" class="ctrl-color" id="customColor" value="#00ffff" oninput="setCustomColor(this.value)"/>
+      </div>
+      <div class="ctrl-group">
+        <button class="btn-action" onclick="triggerExplosion()">💥 EXPLODE</button>
+        <button class="btn-action" onclick="triggerCollapse()">🌀 COLLAPSE</button>
+        <button class="btn-action" onclick="resetParticles()">↺ RESET</button>
+      </div>
+      <hr class="panel-divider"/>
+
+      <!-- Task 7: Weather API -->
+      <div class="ctrl-group">
+        <label class="ctrl-label">🌤 WEATHER THEME</label>
+        <input type="text" class="ctrl-input" id="weatherCity" placeholder="Enter city name…" maxlength="50"/>
+        <div class="error-msg" id="weatherError"></div>
+        <button class="btn-action" onclick="applyWeatherTheme()">APPLY WEATHER</button>
+      </div>
+      <hr class="panel-divider"/>
+
+      <!-- Task 5: Save Preset -->
+      <div class="ctrl-group">
+        <label class="ctrl-label">SAVE PRESET
+          <span id="authHint" style="color:var(--accent2);font-size:9px;">(login required)</span>
+        </label>
+        <input type="text" class="ctrl-input" id="presetName" placeholder="Preset name…" maxlength="30"
+               oninput="document.getElementById('presetError').textContent=''"/>
+        <input type="number" class="ctrl-input" id="presetCount" placeholder="Particle count" min="100" max="50000" value="5000"/>
+        <div class="error-msg" id="presetError"></div>
+        <button class="btn-save" onclick="savePreset()">💾 SAVE PRESET</button>
+      </div>
+
+      <!-- Password strength demo (controls panel) -->
+      <hr class="panel-divider"/>
+      <div class="ctrl-group">
+        <label class="ctrl-label">PASSWORD STRENGTH DEMO</label>
+        <input type="password" class="ctrl-input" id="demoPassword" placeholder="Type a password…"
+               oninput="updatePasswordStrengthEl(this.value,'demoBar','demoLabel','demoRules')"/>
+        <div style="margin-top:4px;">
+          <div style="background:rgba(255,255,255,0.07);border-radius:2px;height:4px;overflow:hidden;">
+            <div id="demoBar" style="height:100%;width:0%;transition:width 0.3s,background 0.3s;border-radius:2px;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;">
+            <div id="demoRules" style="flex:1;"></div>
+            <span id="demoLabel" style="font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PRESET PANEL -->
+  <aside class="side-panel" id="presetPanel">
+    <div class="panel-header">
+      <h2>SAVED PRESETS</h2>
+      <button class="close-btn" onclick="togglePanel('presetPanel')">✕</button>
+    </div>
+    <div class="panel-body" id="presetList">
+      <p class="empty-msg" id="presetEmptyMsg">Loading presets…</p>
+      <div id="dynamicPresets"></div>
+    </div>
+  </aside>
+
+  <!-- STATS PANEL -->
+  <aside class="side-panel" id="statsDrawer">
+    <div class="panel-header">
+      <h2>SERVER STATS</h2>
+      <button class="close-btn" onclick="togglePanel('statsDrawer')">✕</button>
+    </div>
+    <div class="panel-body">
+      <div id="statsPanel" style="font-size:12px;">
+        <p class="empty-msg">Loading stats…</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- AUTH PANEL -->
+  <aside class="side-panel" id="authPanel">
+    <div class="panel-header">
+      <h2>ACCOUNT</h2>
+      <button class="close-btn" onclick="togglePanel('authPanel')">✕</button>
+    </div>
+    <div class="panel-body">
+
+      <!-- Tab switcher -->
+      <div class="btn-group-custom" style="margin-bottom:16px;">
+        <button class="mode-btn active" id="tabLoginBtn"    onclick="switchAuthTab('login')">LOGIN</button>
+        <button class="mode-btn"        id="tabRegisterBtn" onclick="switchAuthTab('register')">REGISTER</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm">
+        <div class="ctrl-group">
+          <label class="ctrl-label">EMAIL</label>
+          <input type="email" class="ctrl-input" id="loginEmail" placeholder="your@email.com"
+                 onkeydown="if(event.key==='Enter') handleLogin()"/>
+        </div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">PASSWORD</label>
+          <input type="password" class="ctrl-input" id="loginPassword" placeholder="Password…"
+                 onkeydown="if(event.key==='Enter') handleLogin()"/>
+        </div>
+        <div class="error-msg" id="loginError"></div>
+        <button class="btn-save" onclick="handleLogin()">🔑 LOGIN</button>
+        <p style="text-align:center;margin-top:12px;font-size:11px;color:var(--text-dim);">
+          No account? <a href="#" onclick="switchAuthTab('register');return false;"
+            style="color:var(--accent);text-decoration:none;">Register here →</a>
+        </p>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="registerForm" style="display:none;">
+        <div class="ctrl-group">
+          <label class="ctrl-label">USERNAME</label>
+          <input type="text" class="ctrl-input" id="regUsername" placeholder="e.g. khushi123" maxlength="20"/>
+        </div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">EMAIL</label>
+          <input type="email" class="ctrl-input" id="regEmail" placeholder="your@email.com"/>
+        </div>
+        <div class="ctrl-group">
+          <label class="ctrl-label">PASSWORD</label>
+          <input type="password" class="ctrl-input" id="regPasswordField" placeholder="Min 8 chars, A-Z, 0-9, symbol"
+                 oninput="updatePasswordStrengthEl(this.value,'regBar','regLabel','regRules')"/>
+          <div style="margin-top:6px;">
+            <div style="background:rgba(255,255,255,0.07);border-radius:2px;height:4px;overflow:hidden;">
+              <div id="regBar" style="height:100%;width:0%;transition:width 0.3s,background 0.3s;border-radius:2px;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+              <div id="regRules" style="flex:1;font-size:10px;"></div>
+              <span id="regLabel" style="font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;min-width:80px;text-align:right;"></span>
+            </div>
+          </div>
+          <p style="font-size:10px;color:var(--text-dim);margin-top:6px;">
+            Needs: 8+ chars · Uppercase · Lowercase · Number · Symbol (e.g. @!#)
+          </p>
+        </div>
+        <div class="error-msg" id="registerError"></div>
+        <button class="btn-save" onclick="handleRegister()">✨ CREATE ACCOUNT</button>
+        <p style="text-align:center;margin-top:12px;font-size:11px;color:var(--text-dim);">
+          Already have an account? <a href="#" onclick="switchAuthTab('login');return false;"
+            style="color:var(--accent);text-decoration:none;">Login →</a>
+        </p>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- CAMERA FEED -->
+  <div class="camera-feed" id="cameraFeed">
+    <video id="videoEl" autoplay muted playsinline></video>
+    <canvas id="gestureCanvas"></canvas>
+    <div class="cam-label">GESTURE TRACKING ACTIVE</div>
+  </div>
+
+  <!-- SCRIPTS — order matters: Three.js → particles → controls → camera → dashboard → app -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/particles.js"></script>
+  <script src="/js/controls.js"></script>
+  <script src="/js/camera.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/app.js"></script>
+
+  <!-- Inline fix: unified password strength + auth glue (runs after all scripts load) -->
+  <script>
+    // Generic password strength updater — works with any set of element IDs
+    function updatePasswordStrengthEl(pwd, barId, labelId, rulesId) {
+      const rules = [
+        { test: pwd.length >= 8,           label: '8+ chars'   },
+        { test: /[A-Z]/.test(pwd),         label: 'Uppercase'  },
+        { test: /[a-z]/.test(pwd),         label: 'Lowercase'  },
+        { test: /[0-9]/.test(pwd),         label: 'Number'     },
+        { test: /[^a-zA-Z0-9]/.test(pwd),  label: 'Symbol'     },
+      ];
+      const passed = rules.filter(r => r.test).length;
+      const levels = ['', 'WEAK', 'FAIR', 'GOOD', 'STRONG', 'PERFECT'];
+      const colors = ['', '#ff3060', '#ff8c00', '#ffd700', '#00e676', '#00ffc8'];
+
+      const bar   = document.getElementById(barId);
+      const label = document.getElementById(labelId);
+      const rulesEl = document.getElementById(rulesId);
+
+      if (bar)    { bar.style.width = `${(passed/5)*100}%`; bar.style.background = colors[passed] || ''; }
+      if (label)  { label.textContent = levels[passed] || ''; label.style.color = colors[passed] || ''; }
+      if (rulesEl) {
+        rulesEl.innerHTML = rules.map(r =>
+          `<span style="color:${r.test?'#00ffc8':'#4a7a9b'};margin-right:6px;">
+            ${r.test ? '✓' : '○'} ${r.label}
+          </span>`
+        ).join('');
+      }
+    }
+
+    // Also keep old single-ID version working
+    function updatePasswordStrength(pwd) {
+      updatePasswordStrengthEl(pwd, 'regBar', 'regLabel', 'regRules');
+    }
+
+    // Register — defined here so it runs AFTER dashboard.js loads API object
+    async function handleRegister() {
+      const errorEl = document.getElementById('registerError');
+      errorEl.textContent = '';
+
+      const username = document.getElementById('regUsername')?.value?.trim();
+      const email    = document.getElementById('regEmail')?.value?.trim();
+      const password = document.getElementById('regPasswordField')?.value;
+
+      // Basic client-side checks
+      if (!username || username.length < 3) { errorEl.textContent = 'Username must be at least 3 characters.'; return; }
+      if (!email || !email.includes('@'))   { errorEl.textContent = 'Enter a valid email address.'; return; }
+      if (!password || password.length < 8) { errorEl.textContent = 'Password must be at least 8 characters.'; return; }
+      if (!/[A-Z]/.test(password))          { errorEl.textContent = 'Password needs at least one uppercase letter.'; return; }
+      if (!/[0-9]/.test(password))          { errorEl.textContent = 'Password needs at least one number.'; return; }
+      if (!/[^a-zA-Z0-9]/.test(password))  { errorEl.textContent = 'Password needs at least one symbol (e.g. @!#$).'; return; }
+
+      const btn = document.querySelector('#registerForm .btn-save');
+      if (btn) { btn.textContent = 'Creating…'; btn.disabled = true; }
+
+      try {
+        const res  = await fetch('/auth/register', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ username, email, password }),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          const msg = data.errors
+            ? Object.values(data.errors)[0]?.msg
+            : (data.error || 'Registration failed.');
+          errorEl.textContent = msg;
+          return;
+        }
+
+        // Success — store token and update UI
+        API.setAuth(data.token, data.user);
+        showFlash(`✓ ${data.message}`, 'success');
+        togglePanel('authPanel');
+        loadPresetsFromServer();
+
+        // Clear form
+        document.getElementById('regUsername').value      = '';
+        document.getElementById('regEmail').value         = '';
+        document.getElementById('regPasswordField').value = '';
+        updatePasswordStrengthEl('', 'regBar', 'regLabel', 'regRules');
+
+      } catch (err) {
+        errorEl.textContent = 'Network error. Is the server running?';
+      } finally {
+        if (btn) { btn.textContent = '✨ CREATE ACCOUNT'; btn.disabled = false; }
+      }
+    }
+
+    // Login — also defined here to ensure API is available
+    async function handleLogin() {
+      const errorEl  = document.getElementById('loginError');
+      errorEl.textContent = '';
+
+      const email    = document.getElementById('loginEmail')?.value?.trim();
+      const password = document.getElementById('loginPassword')?.value;
+
+      if (!email || !password) { errorEl.textContent = 'Email and password required.'; return; }
+
+      const btn = document.querySelector('#loginForm .btn-save');
+      if (btn) { btn.textContent = 'Logging in…'; btn.disabled = true; }
+
+      try {
+        const res  = await fetch('/auth/login', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          const msg = data.errors
+            ? Object.values(data.errors)[0]?.msg
+            : (data.error || 'Login failed.');
+          errorEl.textContent = msg;
+          return;
+        }
+
+        API.setAuth(data.token, data.user);
+        showFlash(`✓ ${data.message}`, 'success');
+        togglePanel('authPanel');
+        loadPresetsFromServer();
+
+      } catch (err) {
+        errorEl.textContent = 'Network error. Is the server running?';
+      } finally {
+        if (btn) { btn.textContent = '🔑 LOGIN'; btn.disabled = false; }
+      }
+    }
+
+    // Auth tab switcher
+    function switchAuthTab(tab) {
+      const loginForm    = document.getElementById('loginForm');
+      const registerForm = document.getElementById('registerForm');
+      const loginBtn     = document.getElementById('tabLoginBtn');
+      const registerBtn  = document.getElementById('tabRegisterBtn');
+      if (tab === 'login') {
+        loginForm.style.display    = '';
+        registerForm.style.display = 'none';
+        loginBtn.classList.add('active');
+        registerBtn.classList.remove('active');
+      } else {
+        loginForm.style.display    = 'none';
+        registerForm.style.display = '';
+        loginBtn.classList.remove('active');
+        registerBtn.classList.add('active');
+      }
+    }
+  </script>
+
+</body>
+</html>
